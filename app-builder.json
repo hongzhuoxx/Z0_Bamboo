@@ -1,0 +1,49 @@
+{
+  "package_name": "z0bamboo",
+  "version": "0.1.0",
+  "app_name": "Z0_Bamboo",
+  "bin_name": "Z0Bamboo",
+  "description": "Z0_Bamboo (竹子监控) - 拓竹打印监控软件，非 root 多打印机只读监控",
+  "store": {
+    "summary": "竹子监控：Cardputer Zero 上的拓竹多打印机只读监控（支持局域网与拓竹云）",
+    "description": "Z0_Bamboo（竹子监控）是专为 M5Stack Cardputer Zero 打造的拓竹 3D 打印机多机只读监控软件，全程非 root 运行，退出即停止全部连接，不留后台服务。\n\n- 支持多台打印机同时监控（P2S / X1 / H2 / P1 / A1 系列），一屏显示 3 台，实时查看状态、进度条、层数、剩余时间与连接方式（LAN / 云）\n- 双连接模式：支持拓竹云账号登录（中国区 bambulab.cn / 国际区 bambulab.com，自动导入绑定设备，兼容邮箱验证码与两步验证）以及局域网直连（SSDP 自动发现 + 手动填写 IP/序列号/访问码），同局域网优先走 LAN\n- 详情页：进度环与喷嘴/热床/腔温/风扇、AMS 四槽耗材颜色与湿度及外挂料盘、HMS 故障码离线中英文说明、局域网摄像头按需截图（P1/A1 原生 JPEG 6000，P2S/X1/H2 需本机 ffmpeg 与打印机开启 LAN Only Liveview）\n- 提醒：打印完成、失败或出现新 HMS 故障时屏幕闪烁提示并记录历史\n- CD 架式卡片主菜单，首次启动可选中文 / English，首页卡片按 Enter 随时切换",
+    "categories": [
+      "Utilities"
+    ],
+    "screenshots": [
+      "store-screenshots/01_home_menu.png",
+      "store-screenshots/02_overview.png",
+      "store-screenshots/03_detail_progress.png",
+      "store-screenshots/04_detail_ams.png",
+      "store-screenshots/05_detail_hms.png",
+      "store-screenshots/06_add_printer.png"
+    ],
+    "icon": "assets/store_icon_256.png",
+    "license": "GPL-3.0-only",
+    "author": {
+      "display_name": "卓哥",
+      "github": "hongzhuoxx"
+    },
+    "source_repo": "https://github.com/hongzhuoxx/Z0_Bamboo",
+    "share_code": "BAMB",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    },
+    "locales": {
+      "zh-CN": {
+        "title": "Z0_Bamboo 竹子监控",
+        "summary": "竹子监控：拓竹多打印机只读监控软件（局域网 + 云端）"
+      },
+      "en-US": {
+        "title": "Z0_Bamboo",
+        "summary": "Read-only Bambu Lab multi-printer monitor (LAN + Cloud)"
+      }
+    }
+  }
+}

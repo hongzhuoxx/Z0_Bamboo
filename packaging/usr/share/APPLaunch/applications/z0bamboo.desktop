@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Z0_Bamboo 竹子监控
+Name[zh_CN]=竹子监控 Z0_Bamboo
+Comment=拓竹打印监控软件 - 多打印机只读监控
+Exec=/usr/share/APPLaunch/bin/Z0Bamboo
+Terminal=false
+Icon=share/images/bamboo.png
+Type=Application

@@ -1,0 +1,13 @@
+Package: z0bamboo
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: arm64
+Maintainer: 卓哥 <hongzhuoxx@users.noreply.github.com>
+Depends: python3
+Recommends: python3-pil, ffmpeg, fonts-noto-cjk
+Description: Z0_Bamboo (竹子监控) - Bambu Lab multi-printer monitor for Cardputer Zero
+ Pure non-root, read-only 320x170 LCD multi-printer monitor for Bambu Lab 3D printers
+ (P2S, X1, H2, P1, A1 series). Supports LAN MQTT (with SSDP auto-discovery) and Bambu
+ Cloud (China & Global), live progress/temps, AMS trays & humidity, HMS error lookup,
+ on-demand camera snapshots, screen-flash alerts, and zh/EN i18n. Stops all connections on exit.
