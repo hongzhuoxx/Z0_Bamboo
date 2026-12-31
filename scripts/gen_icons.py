@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bamboo.logo import make_app_icon
+from bamboo.logo import make_app_icon  # shared with the home card
 
 
 def main() -> None:

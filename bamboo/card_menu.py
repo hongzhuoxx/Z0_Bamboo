@@ -158,7 +158,7 @@ def render_card_menu(
             d.text((x1 - 35, y0 + 19), "中", font=f9, fill=MUTED, anchor="mm")
             d.text((x1 - 17, y0 + 19), "EN", font=f9, fill=(10, 14, 20), anchor="mm")
 
-        draw_bamboo_emblem(img, x1 - 37, y0 + 75, 68, phase=phase)
+        draw_bamboo_emblem(img, x1 - 40, y0 + 75, 76, phase=phase)
         d = ImageDraw.Draw(img, "RGBA")
         tx = x0 + 7
         d.text((tx, y0 + 30), "Z0_Bamboo", font=f12, fill=(246, 248, 255))

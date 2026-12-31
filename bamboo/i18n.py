@@ -164,7 +164,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "en": {
         "brand": "Z0_Bamboo",
         "brand_full": "Z0_Bamboo",
-        "subtitle": "Bambu Printer Monitor",
+        "subtitle": "Bambu Monitor",
         "home_tag": "Home",
         "menu_overview": "Overview",
         "menu_overview_sub": "Multi-printer live status",

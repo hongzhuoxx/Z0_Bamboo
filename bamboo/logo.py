@@ -1,16 +1,159 @@
-"""Cyberpunk bamboo + 3D printer HUD emblem for Z0_Bamboo (home card & icons)."""
+"""A1 mini-style open printer emblem shared by the app icons and home card."""
 
 from __future__ import annotations
 
 import math
-from PIL import Image, ImageDraw
+from functools import lru_cache
 
-CYAN = (0, 240, 255)
-MAGENTA = (255, 42, 109)
-GREEN = (52, 211, 153)
-BAMBOO = (34, 211, 138)
-AMBER = (255, 160, 50)
-BG_DARK = (11, 15, 28)
+from PIL import Image, ImageDraw, ImageFilter
+
+CYAN = (0, 229, 255)
+GREEN = (92, 247, 151)
+DARK = (10, 18, 32, 255)
+
+
+def _mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
+@lru_cache(maxsize=24)
+def _render(size: int, frame: int = 0, animated: bool = False, tile: bool = True) -> Image.Image:
+    # Use a moderate supersampling factor to keep animation light on the CM0.
+    canvas = 256 if tile else 160
+    ss = 2 if size > 96 else 2
+    W = canvas * ss
+    unit = W / 256.0
+
+    # Original artwork bounds: x 27..222, y 55..226.
+    # Center it and enlarge slightly now that the spool is gone.
+    scale = 1.06 if tile else 1.24
+
+    def X(x):
+        return (128 + (x - 124.5) * scale) * unit
+
+    def Y(y):
+        return (128 + (y - 140.5) * scale) * unit
+
+    def box(b):
+        return (X(b[0]), Y(b[1]), X(b[2]), Y(b[3]))
+
+    def pts(p):
+        return [(X(x), Y(y)) for x, y in p]
+
+    phase = frame / 12.0
+    pulse = 0.5 + 0.5 * math.sin(phase * math.tau) if animated else 0.65
+
+    art = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    a = ImageDraw.Draw(art)
+    small = size <= 96
+    body = (63, 185, 145, 255)
+    top = (125, 235, 177, 255)
+    edge = (160, 255, 207)
+    sw = 4 if small else 2.5
+
+    def width(w):
+        return max(1, round(w * scale * unit))
+
+    def line(p, col=edge, w=sw, draw=a):
+        draw.line(pts(p), fill=tuple(col) if len(col) == 4 else (*col, 255),
+                  width=width(w), joint="curve")
+
+    def poly(p, fill, col=edge, w=sw):
+        a.polygon(pts(p), fill=fill)
+        if col:
+            line(list(p) + [p[0], p[1]], col, w)
+
+    def rect(b, fill, col=edge, r=4, w=sw):
+        a.rounded_rectangle(box(b), radius=max(1, r * scale * unit), fill=fill,
+                            outline=(*col, 255) if col else None, width=width(w))
+
+    def ell(b, fill, draw=a):
+        draw.ellipse(box(b), fill=fill)
+
+    # Base and empty print bed
+    poly([(39, 190), (56, 178), (209, 178), (222, 190), (222, 220), (207, 226), (39, 226)], body)
+    rect((43, 174, 154, 185), (18, 77, 78, 255), None, 2)
+    rect((78, 183, 119, 194), (26, 110, 103, 255), None, 2)
+    poly([(37, 164), (52, 155), (153, 155), (158, 172), (37, 172)], DARK, CYAN, 4 if small else 3)
+
+    # Right-hand vertical column and cantilevered arm
+    rect((174, 58, 201, 192), body, edge, 5)
+    if not small:
+        line([(187, 121), (187, 181)], (24, 111, 102), 3)
+    rect((27, 80, 185, 96), body, edge, 4)
+    line([(33, 96), (29, 112), (43, 112)], edge, 6 if small else 4)
+    rect((163, 73, 211, 108), top, edge, 5)
+
+    if animated:
+        # Scanning light travels along the horizontal arm.
+        t = 0.5 - 0.5 * math.cos(phase * math.tau)
+        sx = 35 + t * 120
+        line([(sx, 88), (min(sx + 12, 160), 88)], (210, 255, 250), 3.5)
+
+    # Fixed toolhead with pulsing nozzle and fan light
+    rect((106, 55, 124, 68), body, edge, 2)
+    rect((91, 65, 134, 110), top, edge, 6)
+    ell((103, 77, 123, 97), DARK)
+    ell((109, 83, 117, 91), (*_mix((0, 135, 155), CYAN, pulse), 255))
+    nozzle = _mix((220, 130, 55), (255, 235, 155), pulse)
+    poly([(105, 110), (121, 110), (113, 120)], (*nozzle, 255), None)
+
+    # Front-right touchscreen
+    poly([(153, 192), (204, 192), (199, 218), (145, 218)], DARK, edge, 3)
+    screen_on = not animated or frame not in (10, 11)
+    line([(159, 204), (177, 204)], CYAN if screen_on else (15, 85, 100), 4, )
+    if not small:
+        line([(182, 204), (193, 204)], GREEN if screen_on else (20, 100, 80), 4)
+
+    # Soft bloom from the artwork itself
+    bloom_small = art.resize((max(1, W // 4), max(1, W // 4)), Image.Resampling.BILINEAR)
+    alpha = bloom_small.getchannel("A")
+    tint = Image.new("RGBA", bloom_small.size, (*GREEN, 0))
+    tint.putalpha(alpha.point(lambda v: int(v * 0.48)))
+    tint = tint.filter(ImageFilter.GaussianBlur(max(1, W / 4 / 64)))
+    bloom = tint.resize((W, W), Image.Resampling.BILINEAR)
+
+    if animated and pulse > 0.05:
+        nl = Image.new("RGBA", bloom_small.size, (0, 0, 0, 0))
+        nd = ImageDraw.Draw(nl)
+        k = 0.25
+        nd.ellipse(tuple(v * k for v in box((102, 108, 124, 131))),
+                   fill=(255, 190, 80, int(180 * pulse)))
+        nl = nl.filter(ImageFilter.GaussianBlur(max(1, W / 4 / 100)))
+        bloom = Image.alpha_composite(bloom, nl.resize((W, W), Image.Resampling.BILINEAR))
+
+    if tile:
+        bg = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        d = ImageDraw.Draw(bg)
+        for y in range(W):
+            t = y / W
+            d.line((0, y, W, y), fill=(int(12 - 5 * t), int(25 - 10 * t), int(42 - 18 * t), 255))
+        grid = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(grid)
+        step = 32 if small else 20
+        for q in range(0, 257, step):
+            gd.line((q * unit, 0, q * unit, W), fill=(*GREEN, 22), width=max(1, round(unit)))
+            gd.line((0, q * unit, W, q * unit), fill=(*GREEN, 22), width=max(1, round(unit)))
+        if not small:
+            for y in range(0, 256, 4):
+                gd.line((0, y * unit, W, y * unit), fill=(0, 0, 0, 38), width=max(1, round(unit)))
+        bg = Image.alpha_composite(bg, grid)
+    else:
+        bg = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+
+    bg = Image.alpha_composite(bg, bloom)
+    bg = Image.alpha_composite(bg, art)
+
+    if tile:
+        mask = Image.new("L", (W, W), 0)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            (4 * unit, 4 * unit, 252 * unit, 252 * unit), radius=55 * unit, fill=255)
+        bg.putalpha(mask)
+        ImageDraw.Draw(bg).rounded_rectangle(
+            (5 * unit, 5 * unit, 251 * unit, 251 * unit), radius=54 * unit,
+            outline=tuple(int(c * .43 + 8) for c in GREEN) + (255,),
+            width=max(1, round((5 if small else 3) * unit)))
+    return bg.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def draw_bamboo_emblem(
@@ -21,149 +164,17 @@ def draw_bamboo_emblem(
     phase: float = 0.2,
     small: bool = False,
 ) -> None:
-    """Draw the Z0_Bamboo cyber printer + bamboo HUD emblem centered at (cx, cy)."""
-    ss = 3 if size >= 64 else 4
-    w, h = base.size
-    layer = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    k = (size / 100.0) * ss
-    boost = 1.35 if small else 1.0
-
-    def P(x: float, y: float) -> tuple[float, float]:
-        return (cx * ss + x * k, cy * ss + y * k)
-
-    def lw(v: float) -> int:
-        return max(1, int(round(v * k * boost)))
-
-    cy_a = CYAN + (255,)
-    mg_a = MAGENTA + (255,)
-    gr_a = GREEN + (255,)
-    bm_a = BAMBOO + (255,)
-
-    # Outer HUD ring
-    r = 46.5
-    d.ellipse([*P(-r, -r), *P(r, r)], outline=(0, 210, 255, 185), width=lw(1.6))
-
-    # Rotating accent arcs
-    rr = 41.0
-    rot = phase * 360.0
-    d.arc([*P(-rr, -rr), *P(rr, rr)], 205 + rot, 325 + rot, fill=mg_a, width=lw(2.3))
-    d.arc([*P(-rr, -rr), *P(rr, rr)], 25 + rot, 135 + rot, fill=gr_a, width=lw(2.3))
-
-    # HUD ticks
-    for deg in range(0, 360, 20):
-        ang = math.radians(deg + phase * 36.0)
-        r0 = 42.5 if deg % 60 == 0 else 44.0
-        d.line(
-            [
-                cx * ss + r0 * k * math.cos(ang),
-                cy * ss + r0 * k * math.sin(ang),
-                cx * ss + 46.0 * k * math.cos(ang),
-                cy * ss + 46.0 * k * math.sin(ang),
-            ],
-            fill=(0, 220, 255, 145),
-            width=lw(0.8),
-        )
-
-    # Stylized cyber bamboo stalks on left & right of the printer cube
-    for sx, flip in ((-31.5, -1), (31.5, 1)):
-        for y0, y1 in ((-20, -6), (-4, 10), (12, 24)):
-            d.rounded_rectangle(
-                [*P(sx - 2.2, y0), *P(sx + 2.2, y1)],
-                radius=max(1, int(1.2 * k)),
-                fill=(18, 48, 42, 235),
-                outline=bm_a,
-                width=lw(1.1),
-            )
-        # Bamboo node rings
-        for ny in (-5, 11):
-            d.line([*P(sx - 3.2, ny), *P(sx + 3.2, ny)], fill=(120, 255, 195, 255), width=lw(1.2))
-        # Cyber leaf
-        lx = sx + flip * 2.5
-        d.polygon(
-            [P(lx, -16), P(lx + flip * 8.5, -24), P(lx + flip * 5.0, -13)],
-            fill=(52, 211, 153, 210),
-            outline=(150, 255, 210, 255),
-        )
-
-    # CoreXY 3D printer frame
-    d.rounded_rectangle(
-        [*P(-22, -23), *P(22, 24)],
-        radius=max(1, int(3.0 * k)),
-        fill=(14, 20, 36, 235),
-        outline=cy_a,
-        width=lw(2.1),
-    )
-    # Gantry rail
-    d.line([*P(-18, -14), *P(18, -14)], fill=(0, 240, 255, 230), width=lw(1.4))
-    # Moving toolhead
-    hx = 6.0 * math.sin(phase * math.tau)
-    d.rounded_rectangle(
-        [*P(hx - 5.5, -18.5), *P(hx + 5.5, -8.0)],
-        radius=max(1, int(1.5 * k)),
-        fill=(24, 30, 50, 255),
-        outline=mg_a,
-        width=lw(1.5),
-    )
-    # Nozzle + hot filament beam
-    d.polygon([P(hx - 2.6, -8.0), P(hx + 2.6, -8.0), P(hx, -3.2)], fill=AMBER + (255,))
-    d.line([*P(hx, -3.2), *P(hx, 7.0)], fill=(255, 120, 60, 220), width=lw(1.0))
-
-    # Printed part on build plate
-    d.polygon(
-        [P(-12, 14), P(-12, 7), P(-4, 3), P(5, 5), P(11, 9), P(11, 14)],
-        fill=(0, 215, 255, 115),
-        outline=cy_a,
-    )
-    # Build plate
-    d.polygon(
-        [P(-17, 14), P(17, 14), P(19.5, 19.5), P(-19.5, 19.5)],
-        fill=(38, 48, 72, 255),
-        outline=(150, 175, 215, 255),
-    )
-    d.line([*P(-17, 14), *P(17, 14)], fill=AMBER + (235,), width=lw(1.2))
-
-    # Glowing network nodes around the ring
-    nodes = [
-        (-37, -27, cy_a),
-        (37, -27, mg_a),
-        (38, 25, gr_a),
-        (-38, 25, cy_a),
-        (0, -46, gr_a),
-        (0, 46, mg_a),
-    ]
-    for i, (nx, ny, col) in enumerate(nodes):
-        pulse = 1.0 + 0.22 * math.sin(phase * math.tau + i * 1.1)
-        nr = 3.2 * pulse
-        d.ellipse([*P(nx - nr - 1.5, ny - nr - 1.5), *P(nx + nr + 1.5, ny + nr + 1.5)],
-                  outline=col[:3] + (90,), width=lw(0.8))
-        d.ellipse([*P(nx - nr, ny - nr), *P(nx + nr, ny + nr)],
-                  fill=(10, 14, 26, 255), outline=col, width=lw(1.5))
-
-    resized = layer.resize((w, h), Image.LANCZOS)
+    """Draw the transparent animated printer without adding a surrounding ring."""
+    n = max(8, int(round(size)))
+    frame = int((phase % 1.0) * 12) % 12
+    emblem = _render(n, frame, True, False)
+    pos = (int(round(cx - n / 2)), int(round(cy - n / 2)))
     if base.mode == "RGBA":
-        base.alpha_composite(resized)
+        base.alpha_composite(emblem, dest=pos)
     else:
-        base.paste(resized, (0, 0), resized)
+        base.paste(emblem, pos, emblem)
 
 
 def make_app_icon(size: int) -> Image.Image:
     """Render a square cyber icon (256 or 90) with no text."""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    pad = max(2, size // 32)
-    rad = max(14, int(size * 0.22))
-    d.rounded_rectangle(
-        (pad, pad, size - pad - 1, size - pad - 1),
-        radius=rad,
-        fill=(11, 15, 28, 255),
-        outline=(0, 215, 240, 235),
-        width=max(2, size // 42),
-    )
-    # Subtle cyber grid inside
-    step = max(10, size // 12)
-    for g in range(pad + step, size - pad, step):
-        d.line((g, pad + rad // 2, g, size - pad - rad // 2), fill=(25, 36, 58, 95), width=1)
-        d.line((pad + rad // 2, g, size - pad - rad // 2, g), fill=(25, 36, 58, 95), width=1)
-    draw_bamboo_emblem(img, size / 2.0, size / 2.0, size * 0.80, phase=0.14, small=(size <= 96))
-    return img
+    return _render(int(size), 0, False, True).copy()

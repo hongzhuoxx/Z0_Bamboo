@@ -1,6 +1,6 @@
 {
   "package_name": "z0bamboo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "app_name": "Z0_Bamboo",
   "bin_name": "Z0Bamboo",
   "description": "Z0_Bamboo (竹子监控) - 拓竹打印监控软件，非 root 多打印机只读监控",
